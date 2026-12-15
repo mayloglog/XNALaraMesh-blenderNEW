@@ -8,7 +8,7 @@ type = "add-on"
 tags = ["Import-Export", "Pipeline"]
 blender_version_min = "5.0.0"
 license = ['SPDX:GPL-3.0-or-later']
-website = "https://github.com/mayloglog/XNALaraMesh-blender4.4"
+website = "https://github.com/mayloglog/XNALaraMesh-blenderNEW/"
 source_repository = "https://github.com/johnzero7/XNALaraMesh"
 description = """
 FORKED VERSION: This is a maintained fork of the original XNALaraMesh addon.
