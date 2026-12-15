@@ -148,12 +148,9 @@ def xpsExport():
         xpsPoseData = export_xnalara_pose.xpsPoseData(selectedArmature)
         poseString = write_ascii_xps.writePose(xpsPoseData).read()
 
+    # Only the real exporter builds the binary .xps header; .mesh/.ascii
+    # exports do not carry one.
     header = None
-    hasHeader = bin_ops.hasHeader(xpsSettings.format)
-    if hasHeader:
-        header = None
-        header.version_mayor = xpsSettings.versionMayor
-        header.version_minor = xpsSettings.versionMinor
     xpsData = xps_types.XpsData(header=header, bones=xpsBones,
                                 meshes=xpsMeshes)
 

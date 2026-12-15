@@ -16,6 +16,7 @@ from bpy_extras.io_utils import (
     path_reference_mode,
     axis_conversion,
     _check_axis_conversion,
+    poll_file_object_drop,
 )
 
 
@@ -205,7 +206,7 @@ class Export_Xps_Model_Op(bpy.types.Operator, CustomExportHelper):
         name='Format',
         description='Choose Export Format',
         items=(
-            #('.xps', 'XPS', 'Export as XPS Binary format (.xps)'),
+            ('.xps', 'XPS', 'Export as XnaLara/XPS Binary format (.xps)'),
             ('.mesh', 'MESH', 'Export as XnaLara/XPS Binary format (.mesh)'),
             ('.ascii', 'ASCII', 'Export as XnaLara/XPS Ascii format (.ascii)'),
         ),
@@ -304,7 +305,11 @@ class Export_Xps_Model_Op(bpy.types.Operator, CustomExportHelper):
             versionMayor=int(self.xps_version_mayor),
             versionMinor=int(self.xps_version_minor),
         )
-        export_xnalara_model.getOutputFilename(xpsSettings)
+        extension_adjusted = export_xnalara_model.getOutputFilename(xpsSettings)
+        if extension_adjusted:
+            self.report({'INFO'},
+                        'Output extension adjusted to match the selected format: '
+                        + xpsSettings.filename)
         return {'FINISHED'}
 
     def draw(self, context):
@@ -897,6 +902,19 @@ class ExportXpsNgff(bpy.types.Operator, ExportHelper):
         return export_obj.save(context, **keywords)
 
 
+class IO_FH_xps(bpy.types.FileHandler):
+    """Drag and drop .xps / .ascii model files into the 3D View or Outliner."""
+
+    bl_idname = "IO_FH_xps"
+    bl_label = "XNALara / XPS Model"
+    bl_import_operator = Import_Xps_Model_Op.bl_idname
+    bl_file_extensions = ".xps;.ascii"
+
+    @classmethod
+    def poll_drop(cls, context):
+        return poll_file_object_drop(context)
+
+
 class XpsImportSubMenu(bpy.types.Menu):
     bl_idname = "OBJECT_MT_xnalara_import_submenu"
     bl_label = "XNALara / XPS"
@@ -966,6 +984,7 @@ def register():
     bpy.utils.register_class(ArmatureBoneDictRestore_Op)
     bpy.utils.register_class(ImportXpsNgff)
     bpy.utils.register_class(ExportXpsNgff)
+    bpy.utils.register_class(IO_FH_xps)
     bpy.utils.register_class(XpsImportSubMenu)
     bpy.utils.register_class(XpsExportSubMenu)
     registerCustomIcon()
@@ -979,6 +998,7 @@ def unregister():
     unregisterCustomIcon()
     bpy.utils.unregister_class(XpsExportSubMenu)
     bpy.utils.unregister_class(XpsImportSubMenu)
+    bpy.utils.unregister_class(IO_FH_xps)
     bpy.utils.unregister_class(ExportXpsNgff)
     bpy.utils.unregister_class(ImportXpsNgff)
     bpy.utils.unregister_class(ArmatureBoneDictRestore_Op)

@@ -65,12 +65,34 @@ def fillArray(array, minLen, value):
     filled = array + [value] * (minLen - len(array))
     return filled
 
+def normalizeExportTarget():
+    """Make the output extension match the selected format.
+
+    Writer dispatch is based on xpsSettings.format; a stale filename
+    extension used to send ASCII settings into the binary writer (or vice
+    versa). Returns True when the extension was changed.
+    """
+    expected = xpsSettings.format
+    if expected not in ('.xps', '.mesh', '.ascii'):
+        raise ValueError('Unsupported export format: %s' % expected)
+
+    base, ext = os.path.splitext(xpsSettings.filename)
+    if ext.lower() != expected:
+        xpsSettings.filename = base + expected
+        print('XPS Tools: output extension changed to %s -> %s'
+              % (expected, xpsSettings.filename))
+        return True
+    return False
+
+
 def getOutputFilename(xpsSettingsAux):
     global xpsSettings
     xpsSettings = xpsSettingsAux
+    extension_adjusted = normalizeExportTarget()
     blenderExportSetup()
     xpsExport()
     blenderExportFinalize()
+    return extension_adjusted
 
 def blenderExportSetup():
     objectMode()
@@ -84,12 +106,14 @@ def objectMode():
         bpy.ops.object.mode_set(mode='OBJECT', toggle=False)
 
 def saveXpsFile(filename, xpsData):
-    dirpath, file = os.path.split(filename)
-    basename, ext = os.path.splitext(file)
-    if ext.lower() in ('.mesh', '.xps'):
+    # Dispatch on the normalised format, not on the filename extension: an
+    # extension alone used to send ASCII settings into the binary writer.
+    if xpsSettings.format in ('.xps', '.mesh'):
         write_bin_xps.writeXpsModel(xpsSettings, filename, xpsData)
-    elif ext.lower() in('.ascii'):
+    elif xpsSettings.format == '.ascii':
         write_ascii_xps.writeXpsModel(xpsSettings, filename, xpsData)
+    else:
+        raise ValueError('Unsupported export format: %s' % xpsSettings.format)
 
 @timing
 def xpsExport():
@@ -110,14 +134,12 @@ def xpsExport():
     xpsBones = exportArmature(selectedArmature)
     xpsMeshes = exportMeshes(selectedArmature, selectedMeshes)
 
-    poseString = ''
-    if(xpsSettings.expDefPose):
-        xpsPoseData = export_xnalara_pose.xpsPoseData(selectedArmature)
-        poseString = write_ascii_xps.writePose(xpsPoseData).read()
-
     header = None
-    hasHeader = bin_ops.hasHeader(xpsSettings.format)
-    if hasHeader:
+    if bin_ops.hasHeader(xpsSettings.format):
+        poseString = ''
+        if xpsSettings.expDefPose:
+            xpsPoseData = export_xnalara_pose.xpsPoseData(selectedArmature)
+            poseString = write_ascii_xps.writePose(xpsPoseData).read()
         header = mock_xps_data.buildHeader(poseString)
         header.version_mayor = xpsSettings.versionMayor
         header.version_minor = xpsSettings.versionMinor
